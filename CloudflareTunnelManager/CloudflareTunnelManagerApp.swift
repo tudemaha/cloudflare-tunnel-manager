@@ -10,11 +10,26 @@ import SwiftData
 
 @main
 struct CloudflareTunnelManagerApp: App {
-    var sharedModelContainer: ModelContainer = {
+    static let sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Tunnel.self,
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        
+        let appSupportURL = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first!.appendingPathComponent("CFTManager", isDirectory: true)
+        
+        try? FileManager.default
+            .createDirectory(at: appSupportURL, withIntermediateDirectories: true)
+        
+        let storeURL = appSupportURL.appendingPathComponent("CFTManager.store")
+        
+        let modelConfiguration = ModelConfiguration(
+            schema: schema,
+            url: storeURL,
+            allowsSave: true
+        )
 
         do {
             return try ModelContainer(for: schema, configurations: [modelConfiguration])
@@ -24,7 +39,7 @@ struct CloudflareTunnelManagerApp: App {
     }()
     
     init() {
-        TunnelStorageManager.shared.context = sharedModelContainer.mainContext
+        TunnelStorageManager.shared.context = Self.sharedModelContainer.mainContext
         TunnelStorageManager.shared.resetAllStatesToStopped()
     }
 
@@ -32,6 +47,6 @@ struct CloudflareTunnelManagerApp: App {
         WindowGroup {
             MainView()
         }
-        .modelContainer(sharedModelContainer)
+        .modelContainer(Self.sharedModelContainer)
     }
 }
